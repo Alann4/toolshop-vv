@@ -1,0 +1,17 @@
+{
+  "name": "toolshop-vv",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Avaliação de qualidade do Toolshop (practicesoftwaretesting.com)",
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:regressao": "cypress run --spec \"cypress/e2e/regressao/*.cy.js\"",
+    "cy:defeitos": "cypress run --spec \"cypress/e2e/defeitos/*.cy.js\"",
+    "api:regressao": "newman run postman/Toolshop.postman_collection.json -e postman/Toolshop.postman_environment.json --folder \"1. Regressao\"",
+    "api:defeitos": "newman run postman/Toolshop.postman_collection.json -e postman/Toolshop.postman_environment.json --folder \"2. Defeitos conhecidos\""
+  },
+  "devDependencies": {
+    "cypress": "^13.17.0",
+    "newman": "^6.2.1"
+  }
+}

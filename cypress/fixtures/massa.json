@@ -1,0 +1,9 @@
+{
+  "produto": "Combination Pliers",
+  "buscaValida": "pliers",
+  "buscaInexistente": "xyzabc123",
+  "buscaComPrecoAcimaDe100": "drill",
+  "limitePorItem": 99,
+  "convidado": { "email": "convidado.teste@example.com", "nome": "Convidada", "sobrenome": "Teste" },
+  "endereco": { "pais": "Brazil", "cep": "50050-000", "numero": "10" }
+}

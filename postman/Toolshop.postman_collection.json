@@ -1,0 +1,768 @@
+{
+  "info": {
+    "_postman_id": "0e8c780a-2a0b-4b47-a7c4-5d2c6052e815",
+    "name": "Toolshop - Testes de API",
+    "description": "Pasta 1: regressão, deve passar por completo. Pasta 2: retestes dos defeitos abertos, deve falhar até a correção.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Regressao",
+      "item": [
+        {
+          "name": "API-01 Buscar produto existente (positivo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "const termo = pm.environment.get('termoBusca').toLowerCase();",
+                  "",
+                  "pm.test('Retorna ao menos um produto', () => pm.expect(json.data).to.be.an('array').that.is.not.empty);",
+                  "pm.test('Todos os produtos correspondem ao termo', () => {",
+                  "    json.data.forEach((p) => pm.expect(p.name.toLowerCase()).to.include(termo));",
+                  "});",
+                  "pm.test('Produto tem id, nome, preço e situação de estoque', () => {",
+                  "    json.data.forEach((p) => {",
+                  "        pm.expect(p.id).to.be.a('string').and.not.empty;",
+                  "        pm.expect(p.name).to.be.a('string').and.not.empty;",
+                  "        pm.expect(p.price).to.be.a('number').and.above(0);",
+                  "        pm.expect(p.in_stock).to.be.a('boolean');",
+                  "    });",
+                  "});",
+                  "",
+                  "// Os IDs mudam quando o ambiente é reiniciado: guarda os atuais.",
+                  "const disponivel = json.data.find((p) => p.in_stock);",
+                  "pm.test('Há produto em estoque para os próximos testes', () => pm.expect(disponivel).to.exist);",
+                  "pm.environment.set('product_id', disponivel.id);",
+                  "const esgotado = json.data.find((p) => !p.in_stock);",
+                  "if (esgotado) pm.environment.set('product_id_sem_estoque', esgotado.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/search?q={{termoBusca}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{termoBusca}}"
+                }
+              ]
+            },
+            "description": "US01 / CA01"
+          },
+          "response": []
+        },
+        {
+          "name": "API-02 Buscar produto inexistente (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Lista vazia e total zero', () => {",
+                  "    pm.expect(json.data).to.be.an('array').that.is.empty;",
+                  "    pm.expect(json.total).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/search?q={{termoInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{termoInexistente}}"
+                }
+              ]
+            },
+            "description": "US01 / CA01"
+          },
+          "response": []
+        },
+        {
+          "name": "API-03 Consultar produto com id inexistente (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "",
+                  "pm.test('Mensagem de item não encontrado', () => {",
+                  "    pm.expect(pm.response.json().message).to.eql('Requested item not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/id-inexistente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "id-inexistente"
+              ]
+            },
+            "description": "US01"
+          },
+          "response": []
+        },
+        {
+          "name": "API-04 Criar carrinho (positivo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Retorna o id do carrinho', () => pm.expect(json.id).to.be.a('string').and.not.empty);",
+                  "pm.environment.set('cart_id', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts"
+              ]
+            },
+            "description": "US02",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-05 Adicionar item ao carrinho (positivo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Confirma a inclusão', () => pm.expect(pm.response.json().result).to.eql('item added or updated'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cart_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cart_id}}"
+              ]
+            },
+            "description": "US02 / CA03",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-06 Consultar carrinho (positivo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Contém só o item adicionado, com quantidade 2', () => {",
+                  "    pm.expect(json.cart_items).to.have.lengthOf(1);",
+                  "    pm.expect(json.cart_items[0].product_id).to.eql(pm.environment.get('product_id'));",
+                  "    pm.expect(json.cart_items[0].quantity).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cart_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cart_id}}"
+              ]
+            },
+            "description": "US02 / CA03"
+          },
+          "response": []
+        },
+        {
+          "name": "API-07 Rejeitar quantidade 0 (negativo, valor limite)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "",
+                  "pm.test('Informa o mínimo permitido', () => {",
+                  "    pm.expect(pm.response.json().errors.quantity[0]).to.include('at least 1');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cart_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cart_id}}"
+              ]
+            },
+            "description": "US02 / CA04",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"quantity\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-08 Rejeitar quantidade 100 (negativo, valor limite)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "",
+                  "pm.test('Informa o máximo permitido', () => {",
+                  "    pm.expect(pm.response.json().errors.quantity[0]).to.include('not be greater than 99');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cart_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cart_id}}"
+              ]
+            },
+            "description": "US02 / CA04",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"quantity\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-09 Excluir carrinho (positivo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));",
+                  "",
+                  "pm.environment.unset('cart_id');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cart_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cart_id}}"
+              ]
+            },
+            "description": "Limpeza da massa"
+          },
+          "response": []
+        },
+        {
+          "name": "API-10 Acessar perfil sem token (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test('Não autorizado', () => pm.expect(pm.response.json().message).to.eql('Unauthorized'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "Autenticação"
+          },
+          "response": []
+        },
+        {
+          "name": "API-11 Login com conta de teste (positivo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Retorna token de acesso', () => pm.expect(json.access_token).to.be.a('string').and.not.empty);",
+                  "pm.environment.set('token', json.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "description": "Autenticação. Usa a conta de demonstração publicada na documentação do produto.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-12 Acessar perfil com token (positivo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('Perfil é o da conta autenticada', () => {",
+                  "    pm.expect(pm.response.json().email).to.eql(pm.environment.get('email'));",
+                  "});",
+                  "pm.environment.unset('token');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "Autenticação",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Defeitos conhecidos",
+      "item": [
+        {
+          "name": "DEF-02 Adicionar 1 item a um carrinho que já tem 99",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pedido rejeitado com erro 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.environment.get('baseUrl');",
+                  "const header = { 'Content-Type': 'application/json', Accept: 'application/json' };",
+                  "pm.sendRequest({ url: base + '/carts', method: 'POST', header, body: { mode: 'raw', raw: '{}' } }, (erro, resposta) => {",
+                  "    if (erro) throw erro;",
+                  "    const id = resposta.json().id;",
+                  "    pm.environment.set('cart_id', id);",
+                  "    pm.sendRequest({ url: base + '/carts/' + id, method: 'POST', header, body: { mode: 'raw',",
+                  "        raw: JSON.stringify({ product_id: pm.environment.get('product_id'), quantity: 99 }) } }, (e) => { if (e) throw e; });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cart_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cart_id}}"
+              ]
+            },
+            "description": "Falha esperada enquanto o DEF-02 estiver aberto. Rode antes a pasta 1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DEF-04 Adicionar produto sem estoque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pedido rejeitado com erro 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({ url: pm.environment.get('baseUrl') + '/carts', method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: { mode: 'raw', raw: '{}' } },",
+                  "    (erro, resposta) => {",
+                  "        if (erro) throw erro;",
+                  "        pm.environment.set('cart_id', resposta.json().id);",
+                  "    });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cart_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cart_id}}"
+              ]
+            },
+            "description": "Falha esperada enquanto o DEF-04 estiver aberto. Rode antes a pasta 1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id_sem_estoque}}\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DEF-05 Validar pagamento com método inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pedido rejeitado com erro 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payment/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payment",
+                "check"
+              ]
+            },
+            "description": "Falha esperada enquanto o DEF-05 estiver aberto.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_method\": \"metodo-inexistente\",\n  \"payment_details\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
