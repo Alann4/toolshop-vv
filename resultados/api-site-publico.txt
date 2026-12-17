@@ -1,0 +1,139 @@
+newman
+
+Toolshop - Testes de API
+
+❏ 1. Regressao
+↳ API-01 Buscar produto existente (positivo)
+  GET https://api.practicesoftwaretesting.com/products/search?q=pliers [200 OK, 2.52kB, 725ms]
+  ✓  Status 200
+  ✓  Retorna ao menos um produto
+  ✓  Todos os produtos correspondem ao termo
+  ✓  Produto tem id, nome, preço e situação de estoque
+  ✓  Há produto em estoque para os próximos testes
+
+↳ API-02 Buscar produto inexistente (negativo)
+  GET https://api.practicesoftwaretesting.com/products/search?q=xyzabc123 [200 OK, 482B, 458ms]
+  ✓  Status 200
+  ✓  Lista vazia e total zero
+
+↳ API-03 Consultar produto com id inexistente (negativo)
+  GET https://api.practicesoftwaretesting.com/products/id-inexistente [404 Not Found, 352B, 485ms]
+  ✓  Status 404
+  ✓  Mensagem de item não encontrado
+
+↳ API-04 Criar carrinho (positivo)
+  POST https://api.practicesoftwaretesting.com/carts [201 Created, 347B, 478ms]
+  ✓  Status 201
+  ✓  Retorna o id do carrinho
+
+↳ API-05 Adicionar item ao carrinho (positivo)
+  POST https://api.practicesoftwaretesting.com/carts/01ma1zscxvn2e4n2sppp3fjttd [200 OK, 400B, 499ms]
+  ✓  Status 200
+  ✓  Confirma a inclusão
+
+↳ API-06 Consultar carrinho (positivo)
+  GET https://api.practicesoftwaretesting.com/carts/01ma1zscxvn2e4n2sppp3fjttd [200 OK, 1.04kB, 484ms]
+  ✓  Status 200
+  ✓  Contém só o item adicionado, com quantidade 2
+
+↳ API-07 Rejeitar quantidade 0 (negativo, valor limite)
+  POST https://api.practicesoftwaretesting.com/carts/01ma1zscxvn2e4n2sppp3fjttd [422 Unprocessable Content, 443B, 466ms]
+  ✓  Status 422
+  ✓  Informa o mínimo permitido
+
+↳ API-08 Rejeitar quantidade 100 (negativo, valor limite)
+  POST https://api.practicesoftwaretesting.com/carts/01ma1zscxvn2e4n2sppp3fjttd [422 Unprocessable Content, 461B, 433ms]
+  ✓  Status 422
+  ✓  Informa o máximo permitido
+
+↳ API-09 Excluir carrinho (positivo)
+  DELETE https://api.practicesoftwaretesting.com/carts/01ma1zscxvn2e4n2sppp3fjttd [204 No Content, 255B, 496ms]
+  ✓  Status 204
+
+↳ API-10 Acessar perfil sem token (negativo)
+  GET https://api.practicesoftwaretesting.com/users/me [401 Unauthorized, 343B, 471ms]
+  ✓  Status 401
+  ✓  Não autorizado
+
+↳ API-11 Login com conta de teste (positivo)
+  POST https://api.practicesoftwaretesting.com/users/login [423 Locked, 398B, 469ms]
+  1. Status 200
+  2. Retorna token de acesso
+
+↳ API-12 Acessar perfil com token (positivo)
+  GET https://api.practicesoftwaretesting.com/users/me [401 Unauthorized, 364B, 466ms]
+  3. Status 200
+  4. Perfil é o da conta autenticada
+
+❏ 2. Defeitos conhecidos
+↳ DEF-02 Adicionar 1 item a um carrinho que já tem 99
+  POST https://api.practicesoftwaretesting.com/carts [201 Created, 347B, 468ms]
+  POST https://api.practicesoftwaretesting.com/carts/01ma1zsh7bz0ysw5hhjyg01wdw [200 OK, 400B, 471ms]
+  POST https://api.practicesoftwaretesting.com/carts/01ma1zsh7bz0ysw5hhjyg01wdw [200 OK, 400B, 521ms]
+  5. Pedido rejeitado com erro 4xx
+
+↳ DEF-04 Adicionar produto sem estoque
+  POST https://api.practicesoftwaretesting.com/carts [201 Created, 347B, 440ms]
+  POST https://api.practicesoftwaretesting.com/carts/01ma1zsjmsde31989z9r1sdrd7 [200 OK, 400B, 528ms]
+  6. Pedido rejeitado com erro 4xx
+
+↳ DEF-05 Validar pagamento com método inexistente
+  POST https://api.practicesoftwaretesting.com/payment/check [200 OK, 401B, 483ms]
+  7. Pedido rejeitado com erro 4xx
+
+┌─────────────────────────┬────────────────────┬────────────────────┐
+│                         │           executed │             failed │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              iterations │                  1 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│                requests │                 18 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│            test-scripts │                 15 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│      prerequest-scripts │                  2 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              assertions │                 29 │                  7 │
+├─────────────────────────┴────────────────────┴────────────────────┤
+│ total run duration: 9.1s                                          │
+├───────────────────────────────────────────────────────────────────┤
+│ total data received: 3.71kB (approx)                              │
+├───────────────────────────────────────────────────────────────────┤
+│ average response time: 491ms [min: 433ms, max: 725ms, s.d.: 61ms] │
+└───────────────────────────────────────────────────────────────────┘
+
+  #  failure         detail                                                                                
+                                                                                                           
+ 1.  AssertionError  Status 200                                                                            
+                     expected response to have status code 200 but got 423                                 
+                     at assertion:0 in test-script                                                         
+                     inside "1. Regressao / API-11 Login com conta de teste (positivo)"                    
+                                                                                                           
+ 2.  AssertionError  Retorna token de acesso                                                               
+                     expected undefined to be a string                                                     
+                     at assertion:1 in test-script                                                         
+                     inside "1. Regressao / API-11 Login com conta de teste (positivo)"                    
+                                                                                                           
+ 3.  AssertionError  Status 200                                                                            
+                     expected response to have status code 200 but got 401                                 
+                     at assertion:0 in test-script                                                         
+                     inside "1. Regressao / API-12 Acessar perfil com token (positivo)"                    
+                                                                                                           
+ 4.  AssertionError  Perfil é o da conta autenticada                                                       
+                     expected undefined to deeply equal 'customer@practicesoftwaretesting.com'             
+                     at assertion:1 in test-script                                                         
+                     inside "1. Regressao / API-12 Acessar perfil com token (positivo)"                    
+                                                                                                           
+ 5.  AssertionError  Pedido rejeitado com erro 4xx                                                         
+                     expected 200 to be within 400..499                                                    
+                     at assertion:0 in test-script                                                         
+                     inside "2. Defeitos conhecidos / DEF-02 Adicionar 1 item a um carrinho que já tem 99" 
+                                                                                                           
+ 6.  AssertionError  Pedido rejeitado com erro 4xx                                                         
+                     expected 200 to be within 400..499                                                    
+                     at assertion:0 in test-script                                                         
+                     inside "2. Defeitos conhecidos / DEF-04 Adicionar produto sem estoque"                
+                                                                                                           
+ 7.  AssertionError  Pedido rejeitado com erro 4xx                                                         
+                     expected 200 to be within 400..499                                                    
+                     at assertion:0 in test-script                                                         
+                     inside "2. Defeitos conhecidos / DEF-05 Validar pagamento com método inexistente"     

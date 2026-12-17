@@ -1,0 +1,119 @@
+newman
+
+Toolshop - Testes de API
+
+❏ 1. Regressao
+↳ API-01 Buscar produto existente (positivo)
+  GET http://localhost:8091/products/search?q=pliers [200 OK, 5.82kB, 44ms]
+  ✓  Status 200
+  ✓  Retorna ao menos um produto
+  ✓  Todos os produtos correspondem ao termo
+  ✓  Produto tem id, nome, preço e situação de estoque
+  ✓  Há produto em estoque para os próximos testes
+
+↳ API-02 Buscar produto inexistente (negativo)
+  GET http://localhost:8091/products/search?q=xyzabc123 [200 OK, 404B, 20ms]
+  ✓  Status 200
+  ✓  Lista vazia e total zero
+
+↳ API-03 Consultar produto com id inexistente (negativo)
+  GET http://localhost:8091/products/id-inexistente [404 Not Found, 318B, 21ms]
+  ✓  Status 404
+  ✓  Mensagem de item não encontrado
+
+↳ API-04 Criar carrinho (positivo)
+  POST http://localhost:8091/carts [201 Created, 313B, 27ms]
+  ✓  Status 201
+  ✓  Retorna o id do carrinho
+
+↳ API-05 Adicionar item ao carrinho (positivo)
+  POST http://localhost:8091/carts/01ma201ranwrh4mpjqshwycpx4 [200 OK, 307B, 54ms]
+  ✓  Status 200
+  ✓  Confirma a inclusão
+
+↳ API-06 Consultar carrinho (positivo)
+  GET http://localhost:8091/carts/01ma201ranwrh4mpjqshwycpx4 [200 OK, 1.49kB, 21ms]
+  ✓  Status 200
+  ✓  Contém só o item adicionado, com quantidade 2
+
+↳ API-07 Rejeitar quantidade 0 (negativo, valor limite)
+  POST http://localhost:8091/carts/01ma201ranwrh4mpjqshwycpx4 [422 Unprocessable Content, 409B, 17ms]
+  ✓  Status 422
+  ✓  Informa o mínimo permitido
+
+↳ API-08 Rejeitar quantidade 100 (negativo, valor limite)
+  POST http://localhost:8091/carts/01ma201ranwrh4mpjqshwycpx4 [422 Unprocessable Content, 427B, 19ms]
+  ✓  Status 422
+  ✓  Informa o máximo permitido
+
+↳ API-09 Excluir carrinho (positivo)
+  DELETE http://localhost:8091/carts/01ma201ranwrh4mpjqshwycpx4 [204 No Content, 253B, 28ms]
+  ✓  Status 204
+
+↳ API-10 Acessar perfil sem token (negativo)
+  GET http://localhost:8091/users/me [401 Unauthorized, 309B, 15ms]
+  ✓  Status 401
+  ✓  Não autorizado
+
+↳ API-11 Login com conta de teste (positivo)
+  POST http://localhost:8091/users/login [200 OK, 702B, 80ms]
+  ✓  Status 200
+  ✓  Retorna token de acesso
+
+↳ API-12 Acessar perfil com token (positivo)
+  GET http://localhost:8091/users/me [200 OK, 623B, 23ms]
+  ✓  Status 200
+  ✓  Perfil é o da conta autenticada
+
+❏ 2. Defeitos conhecidos
+↳ DEF-02 Adicionar 1 item a um carrinho que já tem 99
+  POST http://localhost:8091/carts [201 Created, 313B, 17ms]
+  POST http://localhost:8091/carts/01ma201rsfgj62tt3mamq92kz8 [200 OK, 307B, 27ms]
+  POST http://localhost:8091/carts/01ma201rsfgj62tt3mamq92kz8 [200 OK, 307B, 25ms]
+  1. Pedido rejeitado com erro 4xx
+
+↳ DEF-04 Adicionar produto sem estoque
+  POST http://localhost:8091/carts [201 Created, 313B, 15ms]
+  POST http://localhost:8091/carts/01ma201rwspt56eztcfyk73s3r [200 OK, 307B, 43ms]
+  2. Pedido rejeitado com erro 4xx
+
+↳ DEF-05 Validar pagamento com método inexistente
+  POST http://localhost:8091/payment/check [200 OK, 309B, 17ms]
+  3. Pedido rejeitado com erro 4xx
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                18 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                15 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 2 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                29 │                3 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 888ms                                      │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 8.18kB (approx)                           │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 28ms [min: 15ms, max: 80ms, s.d.: 16ms] │
+└────────────────────────────────────────────────────────────────┘
+
+  #  failure         detail                                                                                
+                                                                                                           
+ 1.  AssertionError  Pedido rejeitado com erro 4xx                                                         
+                     expected 200 to be within 400..499                                                    
+                     at assertion:0 in test-script                                                         
+                     inside "2. Defeitos conhecidos / DEF-02 Adicionar 1 item a um carrinho que já tem 99" 
+                                                                                                           
+ 2.  AssertionError  Pedido rejeitado com erro 4xx                                                         
+                     expected 200 to be within 400..499                                                    
+                     at assertion:0 in test-script                                                         
+                     inside "2. Defeitos conhecidos / DEF-04 Adicionar produto sem estoque"                
+                                                                                                           
+ 3.  AssertionError  Pedido rejeitado com erro 4xx                                                         
+                     expected 200 to be within 400..499                                                    
+                     at assertion:0 in test-script                                                         
+                     inside "2. Defeitos conhecidos / DEF-05 Validar pagamento com método inexistente"     
