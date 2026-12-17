@@ -1,0 +1,147 @@
+
+> toolshop-vv@1.0.0 cy:regressao
+> cypress run --spec "cypress/e2e/regressao/*.cy.js"
+
+It looks like this is your first time using Cypress: 16.6.0
+
+[STARTED] [12:36:21]  Verifying Cypress can run /home/runner/.cache/Cypress/16.6.0/Cypress
+[COMPLETED] [12:36:22]  Verified Cypress!       /home/runner/.cache/Cypress/16.6.0/Cypress
+
+Opening Cypress...
+
+====================================================================================================
+
+  (Run Starting)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Cypress:        16.6.0                                                                         │
+  │ Browser:        Electron 150 (headless) (deprecated)                                           │
+  │ Node Version:   v22.23.5 (/opt/hostedtoolcache/node/22.23.5/x64/bin/node)                      │
+  │ Specs:          3 found (01-busca.cy.js, 02-carrinho.cy.js, 03-checkout-convidado.cy.js)       │
+  │ Searched:       cypress/e2e/regressao/*.cy.js                                                  │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Warning: The Electron browser is deprecated as a test browser and will be removed in a future version of Cypress.
+
+Switch to Chrome or another installed browser to avoid a breaking change when you upgrade.
+
+Read more about supported browsers: https://on.cypress.io/launching-browsers
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  01-busca.cy.js                                                                  (1 of 3)
+
+
+  US01 - Busca de produtos
+    ✓ CT01 (positivo) exibe somente produtos que correspondem ao termo (1637ms)
+    ✓ CT02 (negativo) informa quando nenhum produto é encontrado (819ms)
+    ✓ CT02 (valor limite) não executa a busca com 2 caracteres (745ms)
+
+
+  3 passing (3s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        3                                                                                │
+  │ Passing:      3                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        true                                                                             │
+  │ Duration:     3 seconds                                                                        │
+  │ Spec Ran:     01-busca.cy.js                                                                   │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Video)
+
+  -  Video output: /home/runner/work/toolshop-vv/toolshop-vv/cypress/videos/01-busca.cy.js.mp4
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  02-carrinho.cy.js                                                               (2 of 3)
+
+
+  US02 - Carrinho de compras
+    ✓ CT04 (positivo) recalcula o total ao alterar a quantidade (2341ms)
+    ✓ CT05 (negativo) limita a 99 unidades quando 100 são informadas (1551ms)
+    ✓ CT05 (valor limite) corrige a quantidade 0 para 1 (1331ms)
+
+
+  3 passing (5s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        3                                                                                │
+  │ Passing:      3                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        true                                                                             │
+  │ Duration:     5 seconds                                                                        │
+  │ Spec Ran:     02-carrinho.cy.js                                                                │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Video)
+
+  -  Video output: /home/runner/work/toolshop-vv/toolshop-vv/cypress/videos/02-carrinho.cy.js.mp4
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Running:  03-checkout-convidado.cy.js                                                     (3 of 3)
+
+
+  US03 - Checkout como convidado
+    ✓ CT07 (positivo) chega ao pagamento com dados válidos (3509ms)
+    ✓ CT07 (negativo) rejeita identificação inválida (1425ms)
+    ✓ CT06 (negativo) bloqueia o avanço com campo obrigatório vazio (2921ms)
+
+
+  3 passing (8s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        3                                                                                │
+  │ Passing:      3                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        true                                                                             │
+  │ Duration:     7 seconds                                                                        │
+  │ Spec Ran:     03-checkout-convidado.cy.js                                                      │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Video)
+
+  -  Video output: /home/runner/work/toolshop-vv/toolshop-vv/cypress/videos/03-checkout-convidado.cy.js.mp4
+
+
+====================================================================================================
+
+  (Run Finished)
+
+
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ ✔  01-busca.cy.js                           00:03        3        3        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  02-carrinho.cy.js                        00:05        3        3        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  03-checkout-convidado.cy.js              00:07        3        3        -        -        - │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✔  All specs passed!                        00:16        9        9        -        -        -  
+

@@ -7,11 +7,11 @@ Trabalho de Verificação e Validação de Software: https://practicesoftwaretes
 - `docs/`: documento com a análise, o plano, os casos, os defeitos e o parecer
 - `postman/`: collection e environment
 - `cypress/`: testes de interface
-- `evidencias/`: capturas dos testes manuais e registro das chamadas à API
+- `evidencias/`: capturas dos testes manuais, registro das chamadas à API e resultados da automação
 
 ## Pré-requisitos
 
-Node.js 18 ou superior. Para usar a collection pela interface, o Postman.
+Node.js 22 ou 24. Para usar a collection pela interface, o Postman.
 
 ```
 npm install
@@ -42,6 +42,10 @@ npm run cy:defeitos
 ```
 
 `cy:regressao` deve passar. `cy:defeitos` deve falhar até a correção: cada teste descreve o comportamento correto de um defeito aberto.
+
+## Execução automática no GitHub Actions
+
+A cada mudança nos testes, o workflow **Testes automatizados** executa tudo e guarda o resultado na branch `resultados`. A API é testada no site público e em uma cópia local. A interface é testada só na cópia local e temporária do produto, montada com o código publicado pelo autor, porque o site público recusa navegadores vindos dos servidores do GitHub.
 
 ## Cuidados
 
