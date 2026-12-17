@@ -11,10 +11,18 @@ permissions:
 
 concurrency: testes
 
+env:
+  SPRINT: sprint5
+  DISABLE_LOGGING: 'true'
+  NO_COLOR: '1'
+
 jobs:
   testes:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,38 +32,59 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund newman-reporter-htmlextra
       - run: mkdir -p resultados
 
-      # A pasta 2 descreve defeitos abertos, por isso a falha dela não derruba o job.
-      - name: API (Newman)
-        shell: bash
+      - name: API no site público
         run: |
-          npx newman run postman/Toolshop.postman_collection.json -e postman/Toolshop.postman_environment.json --color off -r cli,htmlextra --reporter-htmlextra-export resultados/newman.html --reporter-htmlextra-skipEnvironmentVars senha,token --reporter-htmlextra-skipSensitiveData | tee resultados/newman.txt || true
+          npx newman run postman/Toolshop.postman_collection.json -e postman/Toolshop.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export resultados/api-site-publico.html --reporter-htmlextra-skipEnvironmentVars senha,token --reporter-htmlextra-skipSensitiveData | tee resultados/api-site-publico.txt || true
 
-      - name: Interface, regressão (Cypress)
+      # O site público recusa navegadores vindos dos servidores do GitHub (403).
+      # Por isso a interface é testada em uma cópia local e temporária do produto.
+      - name: Subir cópia local do produto
+        run: |
+          git clone --depth 1 https://github.com/testsmith-io/practice-software-testing.git "$RUNNER_TEMP/produto"
+          cd "$RUNNER_TEMP/produto"
+          git log -1 --format='%H %cd' > "$GITHUB_WORKSPACE/resultados/versao-do-produto.txt"
+          docker compose -f docker-compose.yml up -d --force-recreate
+          sleep 30
+          docker compose -f docker-compose.yml exec -T -u root laravel-api composer install --no-dev --optimize-autoloader --ignore-platform-req=ext-ffi
+          for i in $(seq 1 30); do docker compose -f docker-compose.yml exec -T mariadb mysqladmin ping -h localhost -u root -proot --silent && break; sleep 2; done
+          docker compose -f docker-compose.yml exec -T laravel-api php artisan migrate:refresh --seed --force
+          curl -sf http://localhost:8091/status
+          for i in $(seq 1 90); do curl -sf -o /dev/null http://localhost:4200 && exit 0; sleep 5; done
+          docker compose -f docker-compose.yml logs angular-ui; exit 1
+
+      - name: API na cópia local
+        run: |
+          npx newman run postman/Toolshop.postman_collection.json -e postman/Toolshop.postman_environment.json --env-var baseUrl=http://localhost:8091 -r cli,htmlextra --reporter-htmlextra-export resultados/api-copia-local.html --reporter-htmlextra-skipEnvironmentVars senha,token --reporter-htmlextra-skipSensitiveData | tee resultados/api-copia-local.txt || true
+
+      - name: Interface, regressão
         id: regressao
         continue-on-error: true
-        shell: bash
+        env:
+          CYPRESS_BASE_URL: http://localhost:4200
         run: |
           set -o pipefail
-          NO_COLOR=1 npm run cy:regressao 2>&1 | tee resultados/cypress-regressao.txt
+          npm run cy:regressao 2>&1 | tee resultados/cypress-regressao.txt
 
-      - name: Interface, defeitos conhecidos (Cypress)
-        continue-on-error: true
-        shell: bash
+      - name: Interface, defeitos conhecidos (falha esperada)
+        if: always() && steps.regressao.outcome != 'skipped'
+        env:
+          CYPRESS_BASE_URL: http://localhost:4200
         run: |
-          NO_COLOR=1 npm run cy:defeitos 2>&1 | tee resultados/cypress-defeitos.txt
+          mkdir -p resultados/regressao resultados/defeitos
+          cp -r cypress/videos cypress/screenshots resultados/regressao/ 2>/dev/null || true
+          npm run cy:defeitos 2>&1 | tee resultados/cypress-defeitos.txt || true
+          cp -r cypress/videos cypress/screenshots resultados/defeitos/ 2>/dev/null || true
 
-      - name: Guardar resultados
+      - name: Guardar resultados na branch "resultados"
         if: always()
         run: |
-          cp -r cypress/screenshots resultados/ 2>/dev/null || true
-          cp -r cypress/videos resultados/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan resultados
           git rm -rq --cached .
           git add -f resultados
-          git commit -qm "Resultados da execução ${{ github.run_number }}"
-          git push -f origin resultados
+          git commit -qm "Resultados da execução $GITHUB_RUN_NUMBER"
+          git push -f origin HEAD:refs/heads/resultados
 
       - name: Reprovar se a regressão de interface falhou
         if: steps.regressao.outcome == 'failure'
