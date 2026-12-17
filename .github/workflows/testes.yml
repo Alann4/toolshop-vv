@@ -1,0 +1,62 @@
+name: Testes automatizados
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/testes.yml', 'cypress/**', 'cypress.config.js', 'postman/**']
+
+permissions:
+  contents: write
+
+concurrency: testes
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund newman-reporter-htmlextra
+      - run: mkdir -p resultados
+
+      # A pasta 2 descreve defeitos abertos, por isso a falha dela não derruba o job.
+      - name: API (Newman)
+        shell: bash
+        run: |
+          npx newman run postman/Toolshop.postman_collection.json -e postman/Toolshop.postman_environment.json --color off -r cli,htmlextra --reporter-htmlextra-export resultados/newman.html --reporter-htmlextra-skipEnvironmentVars senha,token --reporter-htmlextra-skipSensitiveData | tee resultados/newman.txt || true
+
+      - name: Interface, regressão (Cypress)
+        id: regressao
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          NO_COLOR=1 npm run cy:regressao 2>&1 | tee resultados/cypress-regressao.txt
+
+      - name: Interface, defeitos conhecidos (Cypress)
+        continue-on-error: true
+        shell: bash
+        run: |
+          NO_COLOR=1 npm run cy:defeitos 2>&1 | tee resultados/cypress-defeitos.txt
+
+      - name: Guardar resultados
+        if: always()
+        run: |
+          cp -r cypress/screenshots resultados/ 2>/dev/null || true
+          cp -r cypress/videos resultados/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan resultados
+          git rm -rq --cached .
+          git add -f resultados
+          git commit -qm "Resultados da execução ${{ github.run_number }}"
+          git push -f origin resultados
+
+      - name: Reprovar se a regressão de interface falhou
+        if: steps.regressao.outcome == 'failure'
+        run: exit 1
