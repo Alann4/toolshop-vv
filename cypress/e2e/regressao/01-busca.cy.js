@@ -2,6 +2,8 @@ describe('US01 - Busca de produtos', () => {
   beforeEach(() => {
     cy.fixture('massa').as('massa');
     cy.visit('/');
+    // Garante que o catálogo carregou: sem isso, uma busca quebrada pareceria vazia.
+    cy.dt('product-name').should('have.length.greaterThan', 0);
   });
 
   it('CT01 (positivo) exibe somente produtos que correspondem ao termo', function () {
